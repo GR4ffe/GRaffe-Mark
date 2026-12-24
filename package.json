@@ -1,0 +1,19 @@
+{
+  "name": "graffemark",
+  "productName": "GRaffe MarK",
+  "version": "1.0.0",
+  "description": "Personal diary, todos, project timer, countdowns - everything in your day, marked.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "graffe",
+  "license": "MIT",
+  "dependencies": {
+    "docx": "^8.5.0",
+    "sql.js": "^1.10.3"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7"
+  }
+}

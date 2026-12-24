@@ -1,0 +1,406 @@
+/* ============================================================
+   日记页 - 三状态视觉
+   EMPTY   : 柔和的引导卡片
+   PREVIEW : 渲染好的文档, 大标题, 沉浸阅读
+   EDITING : 工具栏 + textarea, 圆角边框包裹
+   ============================================================ */
+
+/* 顶部工具栏 */
+.diary-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.diary-toolbar input[type="date"] { padding: 8px 10px; }
+
+/* ===== 自定义日期选择器 ===== */
+.date-picker {
+  position: relative;
+  display: inline-block;
+}
+.date-picker-trigger {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.12s, box-shadow 0.12s;
+  font-family: inherit;
+}
+.date-picker-trigger:hover {
+  border-color: var(--line-strong);
+}
+.date-picker-trigger:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+.date-picker-icon { font-size: 14px; }
+.date-picker-value { font-variant-numeric: tabular-nums; }
+.date-picker-arrow {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+.date-picker-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 100;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+  padding: 12px;
+  width: 280px;
+  user-select: none;
+}
+.date-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.date-picker-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.date-picker-nav {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 18px;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s, color 0.12s;
+}
+.date-picker-nav:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.date-picker-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  text-align: center;
+}
+.date-picker-weekdays span {
+  height: 22px;
+  line-height: 22px;
+}
+
+.date-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.dp-day {
+  position: relative;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text);
+  transition: background 0.1s;
+}
+.dp-day:hover { background: var(--bg-hover); }
+.dp-day.dp-pad { cursor: default; pointer-events: none; }
+
+/* 选中 */
+.dp-day.dp-selected {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.dp-day.dp-selected:hover { background: var(--accent); }
+
+/* 今天 - 蓝色描边 */
+.dp-day.dp-today:not(.dp-selected) {
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+  font-weight: 600;
+}
+
+/* 有内容 - 底部小圆点 */
+.dp-day.dp-has-content::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.dp-day.dp-selected.dp-has-content::after {
+  background: #fff;
+}
+
+/* 图例 */
+.date-picker-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+}
+.dp-legend-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
+}
+.dp-legend-today {
+  width: 10px; height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid var(--accent);
+  display: inline-block;
+  margin-left: 10px;
+}
+
+.diary-status-dirty { color: #c47e2f; }
+
+/* 标题输入 - 在 PREVIEW 和 EDITING 时都显示 */
+.diary-title-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  padding: 6px 2px;
+  margin-bottom: 18px;
+  outline: none;
+  border-bottom: 1px solid transparent;
+  color: var(--text);
+}
+.diary-title-input::placeholder { color: var(--text-muted); font-weight: 500; }
+.diary-title-input:focus {
+  border-bottom-color: var(--line);
+}
+/* PREVIEW 态时, 标题 hover 给个提示 */
+.diary-title-input:not(:disabled):hover {
+  border-bottom-color: var(--line);
+}
+
+/* ============ EMPTY 状态: 引导卡片 ============ */
+.diary-empty {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+.diary-empty-card {
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+  padding: 56px 32px;
+  background: var(--bg-soft);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  transition: background 0.15s, border-color 0.15s;
+}
+.diary-empty-card:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+.diary-empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.85;
+}
+.diary-empty-card h3 {
+  margin: 0 0 6px 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.diary-empty-card p {
+  margin: 0 0 24px 0;
+  font-size: 13px;
+}
+.btn-lg {
+  padding: 11px 28px;
+  font-size: 14px;
+}
+.btn-icon {
+  display: inline-block;
+  margin-right: 4px;
+  font-weight: 700;
+}
+
+/* ============ PREVIEW 状态: 渲染好的文档 ============ */
+.diary-preview {
+  /* 跟编辑态对齐: 等宽字体 + 略宽行高 + 略小字号, 提升可读性 */
+  padding: 18px 4px 60px;
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--text);
+  user-select: text;
+  letter-spacing: 0;
+}
+.diary-preview h1 {
+  display: none;  /* 标题已经在顶部 input 显示, 内容里的 H1 隐藏避免重复 */
+}
+/* 标题用 sans-serif 让层级更清晰, 配少量字距 */
+.diary-preview h2,
+.diary-preview h3,
+.diary-preview h4,
+.diary-preview h5,
+.diary-preview h6 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.005em;
+}
+.diary-preview h2 {
+  margin: 30px 0 12px 0;
+  font-size: 21px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.diary-preview h3 { margin: 24px 0 8px 0; font-size: 17px; font-weight: 600; }
+.diary-preview h4, .diary-preview h5, .diary-preview h6 {
+  margin: 20px 0 6px 0; font-weight: 600;
+}
+.diary-preview p  { margin: 0 0 14px 0; }
+.diary-preview ul, .diary-preview ol { padding-left: 26px; margin: 0 0 14px 0; }
+.diary-preview li { margin-bottom: 4px; }
+.diary-preview code {
+  font-family: var(--font-mono);
+  background: var(--bg-soft);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.diary-preview pre {
+  background: var(--bg-soft);
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  overflow-x: auto;
+  margin: 14px 0;
+}
+.diary-preview pre code {
+  background: transparent; padding: 0; font-size: 13px;
+}
+.diary-preview blockquote {
+  border-left: 3px solid var(--line-strong);
+  margin: 14px 0;
+  padding: 6px 16px;
+  color: var(--text-soft);
+  background: var(--bg-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.diary-preview hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 26px 0;
+}
+.diary-preview img {
+  max-width: 100%;
+  border-radius: var(--radius);
+  display: block;
+  margin: 12px 0;
+}
+/* [新增 2026-10-26] 图片无法解析/体积过大时折叠成的一行提示。
+   宁可少显示一张图, 也绝不让几 MB 的 base64 变成正文把页面卡死。 */
+.md-img-warn {
+  display: inline-block;
+  margin: 8px 0;
+  padding: 6px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.md-img-block { margin: 14px 0; }
+.md-img-block img { margin: 0; }
+.diary-preview a { color: var(--accent); text-decoration: none; }
+.diary-preview a:hover { text-decoration: underline; }
+
+/* ============ EDITING 状态: 工具栏 + 编辑器 ============ */
+.editor {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg);
+}
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.editor-toolbar button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 5px 9px;
+  border-radius: 4px;
+  color: var(--text-soft);
+  font-size: 13px;
+  min-width: 30px;
+  transition: background 0.12s, color 0.12s;
+}
+.editor-toolbar button:hover { background: var(--bg-hover); color: var(--text); }
+.editor-toolbar button:active { background: var(--line); }
+/* "时间"按钮用蓝色区分, 提示是功能而非格式 */
+.editor-toolbar button.btn-now {
+  color: var(--accent);
+  font-weight: 500;
+}
+.editor-toolbar button.btn-now:hover { background: var(--accent-soft); }
+
+#diary-content {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: 22px 26px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.75;
+  outline: none;
+  resize: vertical;
+  min-height: 480px;
+  background: var(--bg);
+  color: var(--text);
+  user-select: text;
+  /* [修复 2026-10-26] base64 图片是一段没有空格/换行的超长"单词",
+     Chromium 默认不给它断行机会, 排版时会反复回溯找断点, 几百万字符
+     就是把主线程钉死。允许在任意字符处断行, 让排版变成一次线性扫描。
+     这不是掩盖问题的手段 —— 真正的体积控制在 ImageUtil.prepare() 里,
+     这里只是给历史遗留的大图加一层缓冲, 避免一打开就卡。 */
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#diary-content:focus { box-shadow: none; }

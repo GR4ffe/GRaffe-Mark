@@ -1,0 +1,157 @@
+/* ============================================================
+   倒数日 - 样式
+   ============================================================ */
+
+.countdowns-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  align-items: center;
+}
+.countdowns-toolbar input[type="text"] { flex: 2; }
+.countdowns-toolbar input[type="date"]  { flex: 1; min-width: 140px; }
+.countdowns-toolbar select              { flex: 0 0 110px; }
+
+.countdowns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.countdown-card {
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px 14px;
+  overflow: hidden;
+  transition: border-color 0.12s, transform 0.06s, box-shadow 0.12s;
+  cursor: pointer;
+}
+.countdown-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+.countdown-card:active { transform: translateY(1px); }
+
+/* 状态色块 — 顶部色条 */
+.countdown-card-color {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: var(--accent);
+}
+
+/* 名字 + 目标日期 */
+.countdown-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  margin: 4px 0 2px;
+  color: var(--text);
+}
+.countdown-target {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+/* 大数字 + 单位 */
+.countdown-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 8px 0 6px;
+}
+.countdown-days {
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.countdown-unit {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+/* 今日特殊: ⚡ + "今日" */
+.countdown-days.is-today {
+  font-size: 32px;
+  color: var(--success);
+}
+.countdown-days.is-today::before {
+  content: "⚡ ";
+  font-size: 0.85em;
+}
+.countdown-unit.is-today {
+  color: var(--success);
+  font-weight: 500;
+}
+
+/* 过期: 红色 + 负号 */
+.countdown-card.is-past .countdown-days,
+.countdown-card.is-past .countdown-unit {
+  color: var(--danger);
+}
+.countdown-card.is-past .countdown-days::before {
+  content: "-";
+}
+
+/* 临近 (≤7 天): 橙色 */
+.countdown-card.is-soon .countdown-days,
+.countdown-card.is-soon .countdown-unit {
+  color: #c47e2f;
+}
+
+/* 总小时数 */
+.countdown-hours {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.countdown-card.is-soon .countdown-hours,
+.countdown-card.is-today-flag .countdown-hours {
+  color: var(--text-soft);
+}
+
+/* 悬停时的操作按钮 */
+.countdown-card-actions {
+  position: absolute;
+  top: 8px; right: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.countdown-card:hover .countdown-card-actions { opacity: 1; }
+.countdown-card-actions button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+.countdown-card-actions button:hover { background: var(--bg-hover); color: var(--text); }
+
+/* 色板 (弹窗) */
+.color-palette {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.color-palette .swatch {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.1s;
+}
+.color-palette .swatch:hover { transform: scale(1.1); }
+.color-palette .swatch.selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg) inset;
+}

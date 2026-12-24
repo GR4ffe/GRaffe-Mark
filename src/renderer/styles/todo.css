@@ -1,0 +1,405 @@
+/* ===== Todo 页面 ===== */
+.todo-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.todo-input-row input[type="text"] {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.todo-filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.chip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-soft);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.chip:hover { background: var(--bg-hover); color: var(--text); }
+.chip-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-soft);
+}
+
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.todo-item {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: background 0.12s, border-color 0.12s;
+  user-select: text;
+  cursor: grab;              /* 整行可拖动: 手型光标 */
+}
+.todo-item:hover { background: var(--bg-soft); border-color: var(--line-strong); }
+
+.todo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.todo-check {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  margin-top: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.todo-check:hover { border-color: var(--accent); }
+.todo-check.done {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+}
+/* 正在做: 半填充圈 (蓝灰 = 完成态蓝去饱和, 与已完成形成深浅对比, 无脉冲动画) */
+.todo-check.in-progress {
+  background: #eef1f6;
+  border-color: #5f7390;
+  color: #5f7390;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.todo-content {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: break-word;
+  cursor: grab;
+}
+.todo-content.completed {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.todo-content.in-progress {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* "进行中" 徽章 */
+.todo-badge-inprogress {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #eef1f6;
+  color: #41556e;
+  margin-top: 2px;
+}
+
+/* 整个 item 在进行中时给个微妙的左侧色条 (蓝灰) */
+.todo-item.todo-status-1 {
+  border-left: 3px solid #5f7390;
+}
+
+/* ===== 拖动排序 [2026-11-04, 视觉层 2026-11-05 重做] ===== */
+/* 原行淡出, 作为"这里被拿走了"的占位 */
+.todo-item.todo-drag-src {
+  opacity: 0.22;
+  background: var(--bg-soft);
+  border-style: dashed;
+}
+
+/* 跟随指针的实心拖影: 1:1 还原任务条, 只加投影, 不做半透明 */
+.todo-item.todo-drag-ghost {
+  position: fixed;
+  margin: 0;
+  z-index: 3000;
+  pointer-events: none;
+  opacity: 1;
+  border-color: var(--line-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+  will-change: transform;
+  transition: none;
+}
+/* 拖到别的分组上方: 压暗, 暗示放不进去 */
+.todo-item.todo-drag-ghost.todo-drag-ghost-invalid {
+  opacity: 0.5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+}
+
+/* 拖动全程 grabbing, 并禁掉文本选中 */
+body.todo-dragging,
+body.todo-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+/* 插入位置提示: 用 inset 阴影画线, 不占用布局, 不会让列表跳动 */
+.todo-item.drop-before {
+  box-shadow: inset 0 2px 0 0 var(--accent);
+}
+.todo-item.drop-after {
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
+.todo-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.todo-item:hover .todo-actions { opacity: 1; }
+.todo-actions button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.todo-actions button:hover { background: var(--bg-hover); color: var(--text); }
+
+.todo-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  padding-left: 28px;
+}
+.todo-meta .label { color: var(--text-muted); }
+.todo-comment {
+  padding-left: 28px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  color: var(--text-soft);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+/* ===== 子任务 (2026-11-04) ===== */
+
+/* 行右侧的下拉箭头 */
+/* [子任务 2026-11-04] 裸三角, 不画按钮框: 未展开朝下 ▾, 展开朝上 ▴ */
+.todo-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  padding: 0;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s, color 0.12s;
+}
+.todo-toggle::before {
+  content: '';
+  display: block;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 5px 0 5px;
+  border-color: currentColor transparent transparent transparent;
+  transition: transform 0.15s ease;
+}
+.todo-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.todo-toggle.open { color: var(--accent); }
+.todo-toggle.open::before { transform: rotate(180deg); }
+
+/* 子任务完成进度 n/m */
+.todo-sub-progress {
+  flex-shrink: 0;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.todo-sub-progress.all-done {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+/* 展开状态的整条底色 */
+.todo-item.todo-expanded { background: var(--bg-soft); }
+
+/* 子任务面板 */
+.todo-subpanel {
+  margin-top: 8px;
+  margin-left: 28px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.todo-sublist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.todo-subitem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  transition: background 0.12s;
+}
+.todo-subitem:hover { background: var(--bg-hover); }
+
+/* 子任务三态圈 (比父任务小一号) */
+.todo-subcheck {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  margin-top: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.todo-subcheck:hover { border-color: var(--accent); }
+.todo-subcheck.done {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}
+.todo-subcheck.in-progress {
+  background: #eef1f6;
+  border-color: #5f7390;
+  color: #5f7390;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.todo-subcontent {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-word;
+  cursor: text;
+}
+.todo-subcontent.completed {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.todo-subcontent.in-progress {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.todo-subdel {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s, color 0.12s;
+}
+.todo-subitem:hover .todo-subdel { opacity: 1; }
+.todo-subdel:hover { background: var(--bg-hover); color: #d9534f; }
+
+/* 添加子任务输入行 */
+.todo-subadd {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.todo-subadd input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.12s;
+}
+.todo-subadd input:focus { border-color: var(--accent); }
+.todo-subadd button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-soft);
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.todo-subadd button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-soft);
+}
+
+/* 子任务内联编辑 */
+.todo-subedit {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  font-size: 13px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+

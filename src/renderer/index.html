@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>GRaffe MarK</title>
+  <!-- [THEME-B 2026-12-18] main.css 放到最后加载：它现在是「纸本」主题层，
+       必须压过 todo/diary/projects/countdowns/export.css 的同特异性规则 -->
+  <link rel="stylesheet" href="styles/todo.css" />
+  <link rel="stylesheet" href="styles/diary.css" />
+  <link rel="stylesheet" href="styles/export.css" />
+  <link rel="stylesheet" href="styles/projects.css" />
+  <link rel="stylesheet" href="styles/countdowns.css" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">GM</span>
+        <span class="brand-text">日志</span>
+        <span class="brand-ed">01</span>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item" data-page="todo">
+          <span class="nav-icon"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11"/><path d="M5 8.2l2 2 4-4.4"/></svg></span>
+          <span class="nav-label">Todo</span>
+          <span class="nav-idx">01</span>
+        </button>
+        <button class="nav-item" data-page="diary">
+          <span class="nav-icon"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg></span>
+          <span class="nav-label">工作日记</span>
+          <span class="nav-idx">02</span>
+        </button>
+        <button class="nav-item" data-page="projects">
+          <span class="nav-icon"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="8" cy="9" r="5.3"/><path d="M8 6.2v3l2 1.4M6 1.5h4M8 1.5v2"/></svg></span>
+          <span class="nav-label">项目</span>
+          <span class="nav-idx">03</span>
+        </button>
+        <button class="nav-item" data-page="countdowns">
+          <span class="nav-icon"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="2" y="3" width="12" height="11"/><path d="M2 6.4h12M5 1.5v3M11 1.5v3M5.5 9h2M9 9h1.5M5.5 11.5h2"/></svg></span>
+          <span class="nav-label">倒数日</span>
+          <span class="nav-idx">04</span>
+        </button>
+        <button class="nav-item" data-page="export">
+          <span class="nav-icon"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M8 2v8.6M4.8 7.7L8 10.9l3.2-3.2M2.5 13.8h11"/></svg></span>
+          <span class="nav-label">导出</span>
+          <span class="nav-idx">05</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="muted small">LOCAL DATA / v1.0</span>
+      </div>
+    </aside>
+
+    <!-- 右侧主区 -->
+    <main class="main">
+
+      <!-- Todo 页 -->
+      <section class="page" data-page="todo">
+        <header class="page-header" data-idx="01 · TODO">
+          <h1>Todo 待办</h1>
+          <p class="muted">轻量记录, 标记完成时写下心得。</p>
+        </header>
+
+        <div class="todo-input-row">
+          <input id="todo-input" type="text" placeholder="想做的事… (按 Enter 添加)" />
+          <button id="todo-add" class="btn btn-primary">添加</button>
+        </div>
+
+        <div class="todo-filters">
+          <button class="chip chip-active" data-filter="all">全部</button>
+          <button class="chip" data-filter="pending">待办</button>
+          <button class="chip" data-filter="inprogress">正在做</button>
+          <button class="chip" data-filter="done">已完成</button>
+        </div>
+
+        <ul id="todo-list" class="todo-list"></ul>
+        <div id="todo-empty" class="empty hidden">还没有待办 · 在上方输入后按 Enter 添加</div>
+      </section>
+
+      <!-- 日记页 -->
+      <section class="page hidden" data-page="diary">
+        <header class="page-header" data-idx="02 · DIARY">
+          <h1>工作日记</h1>
+          <p class="muted">按天记录, 支持 Markdown 与图片。保存后以预览形态呈现, 点编辑才进入修改。</p>
+        </header>
+
+        <!-- 工具栏: 日期选择 + 状态文字 + 模式按钮 -->
+        <div class="diary-toolbar">
+          <div class="date-picker" id="diary-date-picker">
+            <button class="date-picker-trigger" id="date-picker-trigger" type="button">
+              <span class="date-picker-icon"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="2" y="3" width="12" height="11"/><path d="M2 6.4h12M5 1.5v3M11 1.5v3"/></svg></span>
+              <span class="date-picker-value" id="date-picker-value">—</span>
+              <span class="date-picker-arrow">▾</span>
+            </button>
+            <div class="date-picker-popup hidden" id="date-picker-popup">
+              <div class="date-picker-header">
+                <button class="date-picker-nav" id="date-picker-prev" type="button" title="上月">‹</button>
+                <div class="date-picker-title" id="date-picker-title">—</div>
+                <button class="date-picker-nav" id="date-picker-next" type="button" title="下月">›</button>
+              </div>
+              <div class="date-picker-weekdays">
+                <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+              </div>
+              <div class="date-picker-days" id="date-picker-days"></div>
+              <div class="date-picker-legend">
+                <span class="dp-legend-dot"></span>
+                <span class="muted small">已写日记</span>
+                <span class="dp-legend-today"></span>
+                <span class="muted small">今天</span>
+              </div>
+            </div>
+          </div>
+          <span class="muted small" id="diary-status"></span>
+          <div class="grow"></div>
+
+          <!-- PREVIEW 态按钮 -->
+          <button id="diary-edit-btn" class="btn hidden">
+            <span class="btn-icon">✎</span>编辑
+          </button>
+
+          <!-- EDITING 态按钮 -->
+          <button id="diary-cancel-btn" class="btn-ghost hidden">取消</button>
+          <button id="diary-done-btn" class="btn btn-primary hidden">
+            <span class="btn-icon">✓</span>完成
+          </button>
+
+          <!-- EMPTY 态按钮 (这里也放一个, 万一需要) -->
+          <button id="diary-edit-from-empty-btn" class="btn hidden">
+            <span class="btn-icon">✎</span>编辑
+          </button>
+        </div>
+
+        <!-- 标题 (PREVIEW 和 EDITING 时显示, EMPTY 时隐藏) -->
+        <input type="text" id="diary-title"
+               placeholder="标题 (可空, 直接在这里改)"
+               class="diary-title-input hidden" />
+
+        <!-- ============ EMPTY 状态: 引导卡片 ============ -->
+        <div id="diary-empty" class="diary-empty hidden">
+          <div class="diary-empty-card">
+            <div class="diary-empty-icon">+</div>
+            <h3>这一天还没有记录</h3>
+            <p class="muted">记下今天的工作、踩过的坑、下一步打算...</p>
+            <button id="diary-start-btn" class="btn btn-primary btn-lg">
+              <span class="btn-icon">✎</span>开始记录
+            </button>
+          </div>
+        </div>
+
+        <!-- ============ PREVIEW 状态: 渲染好的文档 ============ -->
+        <div id="diary-preview" class="diary-preview markdown-preview hidden"></div>
+
+        <!-- ============ EDITING 状态: 工具栏 + 编辑器 ============ -->
+        <div id="diary-editor" class="editor hidden">
+          <div class="editor-toolbar">
+            <button data-md="bold" title="加粗 Ctrl+B"><b>B</b></button>
+            <button data-md="italic" title="斜体 Ctrl+I"><i>I</i></button>
+            <button data-md="strike" title="删除线"><s>S</s></button>
+            <button data-md="h1" title="一级标题">H1</button>
+            <button data-md="h2" title="二级标题">H2</button>
+            <button data-md="ul" title="无序列表">• 列表</button>
+            <button data-md="ol" title="有序列表">1. 列表</button>
+            <button data-md="quote" title="引用">&gt; 引用</button>
+            <button data-md="code" title="行内代码"><code>&lt;/&gt;</code></button>
+            <button data-md="codeblock" title="代码块">代码块</button>
+            <button data-md="link" title="链接">链接</button>
+            <button data-md="image" title="插入图片">图片</button>
+            <button data-md="divider" title="分割线">— 分割</button>
+            <button data-md="now" title="插入当前时间 (Ctrl+Shift+T)" class="btn-now">时间</button>
+          </div>
+          <textarea id="diary-content"
+                    placeholder="开始记录今天的工作…
+支持 Markdown, 可粘贴/上传图片, 图片将以 Base64 内嵌。"></textarea>
+        </div>
+      </section>
+
+      <!-- 项目列表页 -->
+      <section class="page hidden" data-page="projects">
+        <header class="page-header" data-idx="03 · PROJECT">
+          <h1>学习项目</h1>
+          <p class="muted">为不同的学习方向各开一个项目，倒计时时间会自动按日归到该项目。</p>
+        </header>
+
+        <div class="projects-toolbar">
+          <input id="project-new-name" type="text" placeholder="新项目名字 (如：英语口语 / 算法题 / 操作系统)" />
+          <input id="project-new-target" type="number" min="0" step="15" placeholder="目标时长(分钟, 可空)" />
+          <select id="project-new-color" title="项目颜色">
+            <option value="#2f6feb">蓝色</option>
+            <option value="#2f9e58">绿色</option>
+            <option value="#c47e2f">橙色</option>
+            <option value="#9b59b6">紫色</option>
+            <option value="#d44c4c">红色</option>
+            <option value="#16a085">青色</option>
+          </select>
+          <button id="project-add" class="btn btn-primary">+ 新建</button>
+        </div>
+
+        <div id="projects-grid" class="projects-grid"></div>
+        <div id="projects-empty" class="empty hidden">
+          还没有项目 · 在上方输入名称后新建
+        </div>
+      </section>
+
+      <!-- 项目详情页 (默认隐藏, 点进项目时显示) -->
+      <section class="page hidden" data-page="project-detail">
+        <div class="project-detail-back">
+          <button id="project-back" class="btn-ghost">← 返回项目列表</button>
+        </div>
+
+        <header class="project-detail-header">
+          <div class="project-color-bar" id="project-color-bar"></div>
+          <div class="project-title-block">
+            <h1 id="project-title">项目名</h1>
+            <p id="project-desc" class="muted small"></p>
+          </div>
+          <div class="grow"></div>
+          <div class="project-stats" id="project-stats-mini"></div>
+          <button id="project-edit-btn" class="btn-ghost">编辑信息</button>
+        </header>
+
+        <!-- 计时器卡片 -->
+        <div class="timer-card" id="timer-card">
+          <!-- 模式切换 (只在 IDLE 显示) -->
+          <div class="timer-mode-toggle" id="timer-mode-toggle">
+            <button class="mode-chip chip-active" data-mode="countdown">倒计时</button>
+            <button class="mode-chip" data-mode="stopwatch">计时</button>
+          </div>
+
+          <div class="timer-display">
+            <div class="timer-time" id="timer-time">25:00</div>
+            <div class="timer-sub" id="timer-sub">倒计时 / 总时长 25:00</div>
+          </div>
+          <div class="timer-progress-ring" id="timer-ring">
+            <svg viewBox="0 0 100 100">
+              <circle class="ring-bg" cx="50" cy="50" r="44" />
+              <circle class="ring-fg" id="ring-fg" cx="50" cy="50" r="44"
+                      stroke-dasharray="276.46" stroke-dashoffset="0" />
+            </svg>
+          </div>
+          <div class="timer-actions">
+            <!-- 倒计时 IDLE: 选择时长 -->
+            <div class="timer-presets" id="timer-presets">
+              <button class="chip" data-min="15">15</button>
+              <button class="chip chip-active" data-min="25">25</button>
+              <button class="chip" data-min="45">45</button>
+              <button class="chip" data-min="60">60</button>
+              <input id="timer-custom" type="number" min="1" max="600" placeholder="自定义" />
+              <button id="timer-start" class="btn btn-primary">▶ 开始</button>
+            </div>
+            <!-- 计时 IDLE: 直接开始 -->
+            <div class="timer-stopwatch-idle hidden" id="timer-stopwatch-idle">
+              <button id="timer-start-sw" class="btn btn-primary">▶ 开始计时</button>
+              <span class="muted small" style="margin-left:8px">随时停止, 停止时记录这次学了啥</span>
+            </div>
+            <!-- RUNNING/PAUSED: 控制按钮 -->
+            <div class="timer-controls hidden" id="timer-controls">
+              <button id="timer-pause" class="btn">⏸ 暂停</button>
+              <button id="timer-resume" class="btn btn-primary hidden">▶ 继续</button>
+              <button id="timer-stop" class="btn-danger">■ 停止</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 其他进行中的 session 提示 -->
+        <div id="other-sessions" class="other-sessions hidden">
+          <span class="muted small" id="other-sessions-text"></span>
+        </div>
+
+        <!-- 热力图 -->
+        <div class="heatmap-section">
+          <div class="section-header">
+            <h3>时间分布</h3>
+            <span class="muted small" id="heatmap-range-label"></span>
+          </div>
+          <div class="heatmap-stats" id="heatmap-stats"></div>
+          <div class="heatmap-wrapper">
+            <div class="heatmap-months" id="heatmap-months"></div>
+            <div class="heatmap-body">
+              <div class="heatmap-days" id="heatmap-days">
+                <span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span>日</span>
+              </div>
+              <div class="heatmap-grid" id="heatmap-grid"></div>
+            </div>
+            <div class="heatmap-legend muted small">
+              <span>少</span>
+              <span class="legend-cell l0"></span>
+              <span class="legend-cell l1"></span>
+              <span class="legend-cell l2"></span>
+              <span class="legend-cell l3"></span>
+              <span class="legend-cell l4"></span>
+              <span>多</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 最近 session 列表 -->
+        <div class="recent-sessions-section">
+          <div class="section-header">
+            <h3>最近记录</h3>
+            <span class="muted small" id="recent-sessions-count"></span>
+            <div class="grow"></div>
+            <button id="session-add-btn" class="btn-ghost">+ 手动添加时间</button>
+          </div>
+          <div id="recent-sessions-list" class="recent-sessions-list"></div>
+        </div>
+
+        <!-- 笔记 (多页) -->
+        <div id="notes-container" class="project-notes-section">
+          <div class="section-header notes-section-header">
+            <h3>笔记</h3>
+            <span class="muted small" id="notes-status"></span>
+            <span class="muted small" id="notes-pages-count"></span>
+            <span class="notes-word-count muted small" id="notes-word-count"></span>
+            <div class="grow"></div>
+            <button id="notes-exit-focus-btn" class="btn-ghost hidden" title="退出专注模式 (Esc)">退出专注</button>
+          </div>
+
+          <!-- 页面 tabs -->
+          <div class="notes-tabs-row notes-collapse-on-focus">
+            <div class="notes-tabs" id="notes-tabs">
+              <!-- 由 JS 渲染 -->
+            </div>
+            <button id="notes-new-page-btn" class="btn-ghost" title="新建笔记页">+ 新建</button>
+          </div>
+
+          <!-- 标题输入 -->
+          <div class="notes-title-row notes-collapse-on-focus">
+            <input type="text" id="notes-title" placeholder="这一页的标题 (如: 难点记录 / 资料链接 / 心得)" />
+          </div>
+
+          <!-- 元信息 -->
+          <div class="notes-meta muted small notes-collapse-on-focus" id="notes-meta"></div>
+
+          <!-- 工具栏: 编辑/预览切换 + 双栏 + 专注 -->
+          <div class="notes-toolbar notes-collapse-on-focus">
+            <button id="notes-toggle" class="btn-ghost">编辑 / 预览</button>
+            <button id="notes-split-toggle" class="btn-ghost" title="双栏模式 (左页主内容 + 右页随手记)">双栏</button>
+            <button id="notes-focus-toggle" class="btn-ghost" title="专注模式 (全屏写作, Esc 退出)">专注</button>
+            <div class="grow"></div>
+            <button id="notes-delete-page-btn" class="btn-ghost notes-delete-btn hidden" title="删除当前页">删除此页</button>
+          </div>
+
+          <!-- 主编辑区 (单栏 / 双栏共用此容器) -->
+          <div id="notes-pane" class="notes-pane notes-pane-single">
+            <div class="notes-page notes-page-left">
+              <div class="notes-page-label muted small">左页 (主内容)</div>
+              <textarea id="notes-editor" class="notes-editor markdown-editor"
+                        placeholder="这一页的笔记内容…
+
+支持 Markdown · 自动保存 · 可粘贴/拖拽图片"></textarea>
+              <div class="notes-page-preview markdown-preview" id="notes-preview"></div>
+            </div>
+            <div class="notes-page notes-page-right hidden" id="notes-right-pane">
+              <div class="notes-page-label muted small">右页 (随手记)</div>
+              <textarea id="notes-editor-right" class="notes-editor markdown-editor notes-editor-right"
+                        placeholder="右页随手记 (引文、问题、待验证的东西…)
+
+支持 Markdown · 自动保存 · 可粘贴/拖拽图片"></textarea>
+              <div class="notes-page-preview markdown-preview" id="notes-preview-right"></div>
+            </div>
+          </div>
+
+          <!-- 图片上传隐藏 input (供图片粘贴/拖拽外, 也可工具栏点开) -->
+          <input type="file" id="notes-image-input" accept="image/*" class="hidden" />
+        </div>
+      </section>
+
+      <!-- 倒数日页 -->
+      <section class="page hidden" data-page="countdowns">
+        <header class="page-header" data-idx="04 · COUNTDOWN">
+          <h1>倒数日</h1>
+          <p class="muted">记录重要的日子, 显示还剩几天几小时。</p>
+        </header>
+
+        <div class="countdowns-toolbar">
+          <input id="countdown-new-name" type="text" placeholder="新倒数名字 (如: 考研 / 放假 / 生日)" />
+          <input id="countdown-new-date" type="date" />
+          <select id="countdown-new-color" title="颜色">
+            <option value="#2f6feb">蓝色</option>
+            <option value="#2f9e58">绿色</option>
+            <option value="#c47e2f">橙色</option>
+            <option value="#9b59b6">紫色</option>
+            <option value="#d44c4c">红色</option>
+            <option value="#16a085">青色</option>
+          </select>
+          <button id="countdown-add" class="btn btn-primary">+ 新建</button>
+        </div>
+
+        <div id="countdowns-grid" class="countdowns-grid"></div>
+        <div id="countdowns-empty" class="empty hidden">
+          还没有倒数日 · 在上方选择日期后新建
+        </div>
+      </section>
+
+      <!-- 导出页 -->
+      <section class="page hidden" data-page="export">
+        <header class="page-header" data-idx="05 · EXPORT">
+          <h1>导出日记</h1>
+          <p class="muted">按日期范围导出, 图片会真实内嵌到文档里。</p>
+        </header>
+
+        <div class="export-form">
+          <label>开始日期 <input type="date" id="export-start" /></label>
+          <label>结束日期 <input type="date" id="export-end" /></label>
+          <label>格式
+            <select id="export-format">
+              <option value="md">Markdown (.md) — 图片以 Base64 内嵌</option>
+              <option value="txt">纯文本 (.txt) — 图片转为占位</option>
+              <option value="docx">Word (.docx) — 图片真实内嵌</option>
+            </select>
+          </label>
+          <div class="export-actions">
+            <button id="export-run" class="btn btn-primary">导出</button>
+          </div>
+        </div>
+
+        <div id="export-result" class="export-result hidden"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 完成评语弹窗 -->
+  <div id="modal-root" class="modal-root hidden">
+    <div class="modal">
+      <h3 id="modal-title">完成任务</h3>
+      <p id="modal-desc" class="muted small"></p>
+      <div id="modal-body" class="modal-body hidden"></div>
+      <textarea id="modal-comment" placeholder="写一句心得 (选填)…" rows="4"></textarea>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn-ghost">取消</button>
+        <button id="modal-ok" class="btn btn-primary">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session 编辑/手动添加 弹窗 -->
+  <div id="session-modal" class="modal-root hidden">
+    <div class="modal modal-wide">
+      <h3 id="session-modal-title">编辑记录</h3>
+
+      <div class="form-row">
+        <label class="form-label">日期 / 时间</label>
+        <div class="form-row-2col">
+          <input type="date" id="session-modal-date" />
+          <input type="time" id="session-modal-time" step="60" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">时长</label>
+        <div class="duration-input">
+          <input type="number" id="session-modal-hours" min="0" max="48" placeholder="0" />
+          <span class="muted small">小时</span>
+          <input type="number" id="session-modal-minutes" min="0" max="59" placeholder="0" />
+          <span class="muted small">分钟</span>
+        </div>
+        <div class="duration-presets">
+          <span class="muted small">快速加:</span>
+          <button class="chip" data-add="15">+15分</button>
+          <button class="chip" data-add="30">+30分</button>
+          <button class="chip" data-add="60">+1时</button>
+          <button class="chip" data-add="120">+2时</button>
+          <button class="chip" data-add="240">+4时</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">类型</label>
+        <div class="mode-toggle" id="session-modal-mode">
+          <button class="mode-chip chip chip-active" data-mode="stopwatch">计时</button>
+          <button class="mode-chip chip" data-mode="countdown">倒计时</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">摘要</label>
+        <textarea id="session-modal-summary" placeholder="这次学了啥?" rows="3"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button id="session-modal-delete" class="btn-danger hidden">删除这条</button>
+        <div class="grow"></div>
+        <button id="session-modal-cancel" class="btn-ghost">取消</button>
+        <button id="session-modal-ok" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Countdown 编辑 弹窗 -->
+  <div id="countdown-modal" class="modal-root hidden">
+    <div class="modal">
+      <h3 id="countdown-modal-title">编辑倒数日</h3>
+      <div class="form-row">
+        <label class="form-label">名称</label>
+        <input type="text" id="countdown-modal-name" placeholder="比如: 考研 / 放假 / 生日" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">目标日期</label>
+        <input type="date" id="countdown-modal-date" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">颜色</label>
+        <div class="color-palette" id="countdown-modal-palette">
+          <span class="swatch" data-color="#2f6feb" style="background:#2f6feb"></span>
+          <span class="swatch" data-color="#2f9e58" style="background:#2f9e58"></span>
+          <span class="swatch" data-color="#c47e2f" style="background:#c47e2f"></span>
+          <span class="swatch" data-color="#9b59b6" style="background:#9b59b6"></span>
+          <span class="swatch" data-color="#d44c4c" style="background:#d44c4c"></span>
+          <span class="swatch" data-color="#16a085" style="background:#16a085"></span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="countdown-modal-delete" class="btn-danger hidden">删除</button>
+        <div class="grow"></div>
+        <button id="countdown-modal-cancel" class="btn-ghost">取消</button>
+        <button id="countdown-modal-ok" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 隐藏的 input 用于图片选择 -->
+  <input id="hidden-image-input" type="file" accept="image/*" hidden />
+
+  <!-- 应用脚本 -->
+  <script src="scripts/common.js"></script>
+  <script src="scripts/markdown.js"></script>
+  <script src="scripts/todo.js"></script>
+  <script src="scripts/editor.js"></script>
+  <script src="scripts/diary.js"></script>
+  <script src="scripts/export.js"></script>
+  <script src="scripts/timer.js"></script>
+  <script src="scripts/heatmap.js"></script>
+  <script src="scripts/datepicker.js"></script>
+  <script src="scripts/projectDetail.js"></script>
+  <script src="scripts/projects.js"></script>
+  <script src="scripts/countdowns.js"></script>
+  <script src="scripts/app.js"></script>
+</body>
+</html>

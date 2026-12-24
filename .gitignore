@@ -1,0 +1,13 @@
+node_modules/
+dist/
+out/
+build/
+*.log
+*.db
+*.db-*
+*.db.bak
+*.sqlite
+*.sqlite3
+data/
+.DS_Store
+Thumbs.db

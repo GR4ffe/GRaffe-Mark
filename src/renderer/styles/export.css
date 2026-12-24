@@ -1,0 +1,44 @@
+/* ===== 导出页 ===== */
+.export-form {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 520px;
+}
+.export-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.export-form input[type="date"],
+.export-form select {
+  padding: 9px 10px;
+}
+.export-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.export-result {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.export-result.ok    { border-color: #c5e6cf; background: #f1faf4; color: #1f7a3d; }
+.export-result.error { border-color: #f0caca; background: #fbf0f0; color: var(--danger); }
+.export-result a {
+  color: var(--accent);
+  text-decoration: none;
+  margin-left: 6px;
+}
+.export-result a:hover { text-decoration: underline; }
