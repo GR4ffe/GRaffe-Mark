@@ -15,7 +15,7 @@
 
 1. 打开本仓库的 [Releases](../../releases) 页面，下载 `GRaffe-Mark-v1.0.0-win-x64.zip`。
 2. 解压整个文件夹（请整个解压，不要只拿出里面的 exe）。
-3. 双击 `GRaffe MarK.exe` 即可启动；也可以双击 `启动.bat`。
+3. 双击 `GRaffe MarK.exe` 即可启动；也可以双击 `start.bat`。
 
 首次运行会自动为你创建一个全新的空数据库，不包含任何他人数据。Windows 若弹出 SmartScreen 提示，点「更多信息 → 仍要运行」（程序未做代码签名，属正常提示）。
 
